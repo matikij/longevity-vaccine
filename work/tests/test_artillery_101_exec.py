@@ -942,19 +942,32 @@ def test_thinker_duel_is_thinkers_own_call_when_inactive(build):
 
 
 @pytest.mark.parametrize("at,offset,wraps_to", [((5, 5), 2, (7, 5)), ((19, 5), 2, (1, 5))])
-@pytest.mark.parametrize("filter_on", [True, False])
-def test_thinker_pillage_keeps_the_hidden_tile_block_first(build, at, offset, wraps_to, filter_on):
-    """WrapPillageFight (a): an AI firer never shoots at a tile whose stack it has not seen -- before the duel."""
-    g, actor = _duel(build, at=at, offset=offset, humans=(3,), target=((2, U_CLOAK_ARTY),))
+@pytest.mark.parametrize("firer,filter_on,net,refused,kind", [
+    ("ai", True, None, True, "kPillage"),
+    ("ai", False, None, False, None),
+    ("human", True, None, True, "kBombHumanHidden"),
+    ("human", False, None, True, "kBombHumanHidden"),         # a human's rule does not follow the AI setting
+    ("human", True, "client_101", False, None),               # a human's discoveries are local: network play fires
+])
+def test_thinker_pillage_keeps_the_hidden_tile_block_first(build, at, offset, wraps_to, firer, filter_on, net,
+                                                           refused, kind):
+    """WrapPillageFight (a): a filtered AI, or a single-player human, never shoots at a tile whose stack it has not
+    seen -- and the refusal spends the firer's moves through Thinker's veh_skip (5.6.1 skips only after the scan)."""
+    g, actor = _duel(build, at=at, offset=offset, humans=(1,) if firer == "human" else (3,),
+                     net=NETS[net] if net else None, target=((2, U_CLOAK_ARTY),))
     g.dll(g_local=int(filter_on))
+    g.w32(g.tsyms["g_thinkerVehSkip"], F_VEH_SKIP)
+    g.calls.clear()
     r = g.call("WrapPillageFight", actor, offset, 0, 0, 0, thinker=True)
     assert ("veh_at",) + wraps_to in g.calls
-    if filter_on:
+    if refused:
         assert r == 0 and not _fought(g)
-        assert g.counts() == {(1, "kPillage"): 1}
+        assert g.named("veh_skip") == [("veh_skip", actor)], "the refused firer's moves are spent"
+        assert g.counts() == {(1, kind): 1}
     else:
         (_, _args, at2) = _fought(g)[0]
-        assert r == 1 and at2["flags"] == 0x13 and at2["in_duel"] == 0, "the filter off: Thinker's own call"
+        assert r == 1 and at2["flags"] == 0x13 and at2["in_duel"] == 0, "Thinker's own call"
+        assert not g.named("veh_skip"), "Thinker spends the moves itself after a fought shot"
         assert g.counts() == {}
 
 

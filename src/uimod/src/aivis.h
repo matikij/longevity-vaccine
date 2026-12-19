@@ -55,6 +55,7 @@ bool  AiVisAirdropInstalled();              // the air-drop diversion's detour i
 bool  AiVisFactionFiltered(int f);          // the setting in force says ON and f is an AI faction the filter applies to
 bool  AiVisHiddenStack(int vehId, int f);   // the stack holding vehId is hidden from f (the user's rule; see aivis.cpp)
 bool  AiVisTileHidden(int x, int y, int f); // the stack on (x, y) is hidden from f; false for an empty tile
+int   AiVisPillageRefusal(int veh, int x, int y);   // Thinker 5.6.1's pillage shot at (x, y): -1 fire, else the stat kind
 int   AiVisBump(int veh, int dir);          // a filtered AI unit stepping into an unseen hidden stack: spot it and clear the
                                             // order; 1 = handled (the caller returns 0 from order_veh), 0 = proceed
 void* AiVisEnemyMoveWrapper();              // the viewer-setting wrapper around the engine's enemy_move

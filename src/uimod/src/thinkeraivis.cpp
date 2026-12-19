@@ -138,12 +138,13 @@ struct StubSite { uint32_t site; const char* reg; void* stub; uint32_t witness; 
 // RULINGS). Its action_destroy inlines allow_defend_arty (every unit of the stack at war with the firer, counted
 // artillery) in place of the stack_check(.., 15, ..) call fix 2 hooked, and moves veh_skip after the scan (the duel
 // path never spends the firer's moves), which is the hasty-duel bug fix 3 repaired. WrapPillageFight still refuses
-// the shot at a stack hidden from the firer.
+// the shot at a stack hidden from the firer (a filtered AI; a human in single player: AiVisPillageRefusal).
 // fix 4 (#HASTY): Thinker's action_arty calls mod_battle_fight at kArtySpCall (single player, flags 3) and kArtyNetCall
 // (network check pass, flags 1); the ask point (kAskSite) is the first instruction of mod_battle_fight_2's non-odds
 // path, before its treaty question; the cancel (kAskCancel) returns 1 through the odds return's bare epilogue (the
 // function has no return-1 one).
 constexpr uintptr_t kVA_EngineDestroy = 0x004CAA50;   // Thinker's write_jump -> kThinkerDestroy
+constexpr uintptr_t kVA_EngineVehSkip = 0x005C1D20;   // Thinker's write_jump -> kThinkerVehSkip (checked before use)
 // ---- the network game's sync diagnostics (netsync.cpp; owner 2026-11-27, observation only) -------------------------
 // Thinker 5.6 runs its own network turn loop (control_game -> net_control_turn -> net_upkeep, gameturn.cpp), so the
 // engine's net_upkeep body never runs: the per-faction fingerprint points are entry detours on the two functions its
@@ -241,6 +242,7 @@ int __cdecl WrapAllowCombat(int x, int y, int f, void* sq)
 // The pillage bombardment: no shot at a tile whose stack the acting faction has never seen.
 int __cdecl WrapPillageFight(int veh, int offset, int a3, int a4, int a5)
 {
+    // ponytail: offsets 25+ (artillery_max_rng > 2) go to Thinker unfiltered; read its 289-entry TableOffset to cover them
     if (veh >= 0 && offset > 0 && offset < 25) {
         const BYTE* v = g_vehs + veh * kVehSize;
         const int f = v[0x0E];
@@ -250,11 +252,12 @@ int __cdecl WrapPillageFight(int veh, int offset, int a3, int a4, int a5)
             const int w = *reinterpret_cast<const int*>(At(kVA_MapAreaX));
             if (tx < 0) tx += w; else if (tx >= w) tx -= w;
         }
-        if (AiVisFactionFiltered(f) && AiVisTileHidden(tx, ty, f)) {          // (a) unconditional on the duel
+        const int why = AiVisPillageRefusal(veh, tx, ty);   // (a) AI under the setting, or a single-player human
+        if (why >= 0) {
             // 5.6.1 returns right after this call, before its own veh_skip: spend the firer's moves here, as every
             // earlier action_destroy had at entry (else an AI could order the same bombardment again)
             if (g_thinkerVehSkip) g_thinkerVehSkip(veh);
-            AiVisStat(f, aivisstats::kPillage);
+            AiVisStat(f, why);
             return 0;
         }
     }
@@ -676,7 +679,12 @@ void InstallThinkerAiVis()
     g_nonAlly     = reinterpret_cast<FNonAlly>(g_base + kNonAllyInTile);
     g_stackSearch = reinterpret_cast<FStackSearch>(g_base + kStackSearch);
     g_allowCombat = reinterpret_cast<FAllowCombat>(g_base + kAllowCombat);
-    g_thinkerVehSkip = reinterpret_cast<FVehSkipT>(g_base + kThinkerVehSkip);
+    // the pillage refusal spends the firer's moves with it: only if the engine's veh_skip still jumps THERE
+    g_thinkerVehSkip = TransfersTo(At(kVA_EngineVehSkip), 0xE9, g_base + kThinkerVehSkip)
+                     ? reinterpret_cast<FVehSkipT>(g_base + kThinkerVehSkip) : nullptr;
+    if (!g_thinkerVehSkip)
+        UimodLog("[uimod] thinker: the engine's veh_skip jump is not to Thinker's veh_skip -> a refused pillage shot "
+                 "leaves the firer its moves\n");
 
     // the bump first: without it a filtered unit walking into a hidden stack would attack it blind
     static_assert(kOrderVehLen == sizeof kOrderVehPrologue, "order_veh's detour copies exactly the bytes it checks");

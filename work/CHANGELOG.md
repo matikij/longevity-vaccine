@@ -4,6 +4,8 @@
 
 ### Thinker Mod
 - Longevity Vaccine now supports Thinker Mod 5.6.1, and updating installs it.
+- Under Thinker 5.6.1 the bombard scan and the counter-battery duel are Thinker's own: its new counter-artillery rule and hasty-duel fix replace them. The duel's DUELFIRE and DUELHASTY questions, its fair-duel and base rules, and the scan's skip of stacks without artillery at war with the firer do not run under Thinker.
+- Under Thinker 5.6.1 an AI's pillage bombardment, and a human's in single player, still never fires at a stack it has not detected; the refused firer's moves are spent.
 
 ## 1.0.3
 

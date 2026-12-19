@@ -66,7 +66,7 @@ FUNCS = ("WrapNonAllyInTile", "WrapStackSearch", "WrapAllowCombat", "WrapPillage
          "WrapArtyFightT", "StubPreAttackT", "StubHasPactIdxEbx", "StubAtWarEbx",
          "StubAtWarEsi", "HookThinkerOrderVeh", "HookThinkerZocAny", "HookThinkerZocVeh", "HookThinkerZocSea",
          "StubNetRevealT", "OnNetRevealT", "AskHastyT", "AtWarUnit", "HasPactUnitIdx")
-GLOBALS = ("g_base", "g_battleFight", "g_atWar", "g_hasPact", "g_nonAlly", "g_stackSearch", "g_allowCombat",
+GLOBALS = ("g_base", "g_battleFight", "g_thinkerVehSkip", "g_atWar", "g_hasPact", "g_nonAlly", "g_stackSearch", "g_allowCombat",
            "g_orderVehTramp", "g_zocAnyTramp", "g_zocVehTramp", "g_zocSeaTramp",
            "g_tAskResume", "g_tAskCancel", "g_tNetRevealResume")
 DYNAMIC_BASE = 0x0040

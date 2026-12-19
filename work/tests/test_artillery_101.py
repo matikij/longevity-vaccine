@@ -322,7 +322,7 @@ def test_duel_run_sets_and_restores_the_engine_state():
 
 def test_wrap_pillage_fight_keeps_the_hidden_test_first():
     body = _body(_src("thinkeraivis.cpp"), "int __cdecl WrapPillageFight(")
-    assert body.index("AiVisTileHidden") < body.index("return g_battleFight("), "(a) before Thinker's own call"
+    assert body.index("AiVisPillageRefusal") < body.index("return g_battleFight("), "(a) before Thinker's own call"
     assert "AiVisDuel" not in body, "the duel is Thinker 5.6.1's own (fix 3 is not installed under Thinker)"
 
 

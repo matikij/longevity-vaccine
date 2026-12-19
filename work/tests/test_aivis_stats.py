@@ -277,6 +277,8 @@ def _stats_calls():
     tern = re.findall(r"\bStat\([\w\[\]]+, [^;]*?\? aivisstats::(k\w+) : aivisstats::(k\w+)\);", AIVIS)
     # the bombard scan: BombardSkip names the kind, BombardScan counts it (test_the_bombard_scan_counts_only_a_change)
     skip = re.findall(r"aivisstats::(kBomb\w+)", _body(AIVIS, "int BombardSkip(int stack, int actor, int owner)"))
+    # Thinker 5.6.1's pillage refusal: AiVisPillageRefusal names the kind, WrapPillageFight counts it
+    skip += re.findall(r"return ai \? aivisstats::(k\w+) : aivisstats::(k\w+);", _body(AIVIS, "int   AiVisPillageRefusal(int veh, int x, int y)"))[0]
     return [k for _f, k in calls] + [k for pair in tern for k in pair] + skip
 
 
@@ -305,7 +307,7 @@ def test_the_engine_planner_counts_at_its_four_primitives():
      "return 0;"),
     ("int __cdecl WrapAllowCombat(", "if (!B(g_allowCombat(x, y, f, sq))) AiVisStat(f, aivisstats::kAllowCombat);",
      "return 1;"),
-    ("int __cdecl WrapPillageFight(", "AiVisStat(f, aivisstats::kPillage);", "return 0;"),
+    ("int __cdecl WrapPillageFight(", "AiVisStat(f, why);", "return 0;"),
     ("int __cdecl AtWarUnit(", "AiVisStat(f1, aivisstats::kAtWar);", "return 0;"),
     ("int __cdecl HasPactUnitIdx(", "AiVisStat(f1, aivisstats::kAirdropPact);", "return 1;"),
 ])
@@ -399,3 +401,14 @@ def test_zoc_counts_only_a_changed_answer():
     z = _body(AIVIS, "int ZocAdjust(int kind, int r, int x, int y, int f)")
     assert "if (a == 0) Stat(f, aivisstats::kZoc);" in z, "removed, not merely a different owner (audit 2026-11-27)"
     assert z.index("if (r == 0 || f <= 0 || f >= 8 || !Enabled()) return r;") < z.index("Stat(")
+
+
+def test_the_pillage_refusal_names_the_ai_and_the_human_kind():
+    """Thinker 5.6.1: AiVisPillageRefusal only names why (fix 2's split: a filtered AI under the setting, a human in
+    single player); WrapPillageFight counts it next to its changed answer, after spending the firer's moves."""
+    r = _body(AIVIS, "int   AiVisPillageRefusal(int veh, int x, int y)")
+    assert "Stat(" not in r.replace("NetSyncBombard(", "")
+    assert "return ai ? aivisstats::kPillage : aivisstats::kBombHumanHidden;" in r
+    assert "Rd<int>(kVA_MultiplayerActive) == 0" in r and "Enabled() && IsFilteredAi(f)" in r
+    b = _body(TAIVIS, "int __cdecl WrapPillageFight(")
+    assert b.index("g_thinkerVehSkip(veh);") < b.index("AiVisStat(f, why);")

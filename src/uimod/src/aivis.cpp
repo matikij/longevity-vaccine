@@ -2757,6 +2757,21 @@ bool  AiVisAirdropInstalled() { return g_airdropOk; }
 bool  AiVisFactionFiltered(int f) { return Enabled() && IsFilteredAi(f); }
 bool  AiVisHiddenStack(int vehId, int f) { return HiddenStack(vehId, f); }
 bool  AiVisTileHidden(int x, int y, int f) { return TileHidden(x, y, f); }
+// Thinker 5.6.1's pillage bombardment (fixes 2 and 3 stood down there): -1 = fire, else the stat kind the refusal counts.
+// As BombardSkip: a filtered AI under the setting in force; a human in a single-player game only (a human's discoveries
+// are local, so a network game keeps the engine's rule). Writes a network game's decision line, as BombardScan does.
+int   AiVisPillageRefusal(int veh, int x, int y)
+{
+    const int n = Rd<int>(kVA_VehCount);
+    if (veh < 0 || veh >= n) return -1;
+    const int f = VehFaction(veh);
+    const bool ai = Enabled() && IsFilteredAi(f);
+    const bool human = f > 0 && f < 8 && IsHuman(f) && Rd<int>(kVA_MultiplayerActive) == 0;
+    const int stack = (ai || human) ? reinterpret_cast<FTile2>(At(kVA_VehAt))(x, y) : -1;
+    if (stack < 0 || VehFaction(stack) == f || !HiddenStack(stack, f)) return -1;
+    NetSyncBombard(veh, stack, ai ? aivisstats::kBombAiHidden : aivisstats::kBombHumanHidden, 1);
+    return ai ? aivisstats::kPillage : aivisstats::kBombHumanHidden;
+}
 int   AiVisBump(int veh, int dir) { return BumpCheck(veh, dir); }
 void* AiVisEnemyMoveWrapper() { return reinterpret_cast<void*>(&WrapEnemyMove); }
 void* AiVisAirdropWrapper() { return reinterpret_cast<void*>(&WrapActionAirdrop); }
@@ -2786,7 +2801,9 @@ void  AiVisSetThinkerGroups(bool reveal, bool bombard, bool duel, bool ask)
     // Called on every Thinker path (the pinned build's install, and every stand-down with all four false), so it names
     // no build.
     _snprintf_s(s, sizeof s, _TRUNCATE, "[uimod] thinker: 1.0.1 groups under Thinker: combat reveal %s, bombard scan %s, duel %s, hasty ask %s\n",
-                reveal ? "on" : "Thinker's own (not installed under Thinker)", bombard ? "on" : "OFF", duel ? "on" : "OFF",
+                reveal ? "on" : "Thinker's own (not installed under Thinker)",
+                bombard ? "on" : "Thinker's own (not installed under Thinker 5.6.1)",
+                duel ? "on" : "Thinker's own (not installed under Thinker 5.6.1)",
                 ask ? "on" : "OFF");
     UimodLog(s);
 }
