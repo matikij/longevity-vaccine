@@ -202,6 +202,10 @@
     "bytes": "89 04 24"
    },
    {
+    "rva": "0xD3E57",
+    "bytes": "85 C0 78"
+   },
+   {
     "rva": "0xD3FF3",
     "bytes": "8B 44 24 60"
    },
@@ -298,6 +302,10 @@
    "bombDefendOwner": {
     "rva": "0xD3D8E",
     "bytes": "89 44 24 2C"
+   },
+   "bombDefendTest": {
+    "rva": "0xD3E57",
+    "bytes": "85 C0 78"
    },
    "kPillageWitness": {
     "rva": "0xD3FF3",

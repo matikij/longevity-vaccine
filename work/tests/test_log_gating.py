@@ -390,6 +390,7 @@ KEPT = {
         '[uimod] thinker: not the supported Thinker Mod build -> the ': 1,
         '[uimod] thinker: order_veh detour failed -> the AI perceptio': 1,
         "[uimod] thinker: the AI perception filter's engine half is n": 1,
+        "[uimod] thinker: the engine's veh_skip jump is not to Thinke": 1,
         '[uimod] thinker: thinker.dll (stamp 0x%08X, image 0x%X) is n': 1,
         '[uimod] thinker: zoc_* detour failed after %d of 3 (zoc_any ': 1,
         '[uimod] thinker: zoc_* do not hold the expected ': 1,

@@ -149,6 +149,7 @@ struct StubSite { uint32_t site; const char* reg; void* stub; uint32_t witness; 
 // path, before its treaty question; the cancel (kAskCancel) returns 1 through the odds return's bare epilogue (the
 // function has no return-1 one).
 constexpr uintptr_t kVA_EngineDestroy = 0x004CAA50;   // Thinker's write_jump -> kThinkerDestroy
+constexpr uintptr_t kVA_EngineVehSkip = 0x005C1D20;   // Thinker's write_jump -> kThinkerVehSkip (checked before use)
 // ---- the network game's sync diagnostics (netsync.cpp; owner 2026-11-27, observation only) -------------------------
 // Thinker 5.6 runs its own network turn loop (control_game -> net_control_turn -> net_upkeep, gameturn.cpp), so the
 // engine's net_upkeep body never runs: the per-faction fingerprint points are entry detours on the two functions its
@@ -246,7 +247,10 @@ int __cdecl WrapAllowCombat(int x, int y, int f, void* sq)
 // The pillage bombardment: no shot at a tile whose stack the acting faction has never seen.
 int __cdecl WrapPillageFight(int veh, int offset, int a3, int a4, int a5)
 {
-    if (veh >= 0 && offset > 0 && offset < 25) {
+    // ponytail: offsets 25+ (artillery_max_rng > 2) are Thinker's own call, unfiltered and without the duel repair
+    // (DuelRun's tables stop at 24, so it would BLOCK a real counter-fire); read Thinker's 289-entry TableOffset to cover them
+    if (veh < 0 || offset <= 0 || offset >= 25) return g_battleFight(veh, offset, a3, a4, a5);
+    {
         const BYTE* v = g_vehs + veh * kVehSize;
         const int f = v[0x0E];
         int tx = *reinterpret_cast<const int16_t*>(v) + kTableOffsetX[offset];
@@ -727,7 +731,12 @@ void InstallThinkerAiVis()
     g_nonAlly     = reinterpret_cast<FNonAlly>(g_base + kNonAllyInTile);
     g_stackSearch = reinterpret_cast<FStackSearch>(g_base + kStackSearch);
     g_allowCombat = reinterpret_cast<FAllowCombat>(g_base + kAllowCombat);
-    g_thinkerVehSkip = reinterpret_cast<FVehSkipT>(g_base + kThinkerVehSkip);
+    // the pillage refusal and the duel's BLOCK spend the firer's moves with it: only if the engine's veh_skip jumps THERE
+    g_thinkerVehSkip = TransfersTo(At(kVA_EngineVehSkip), 0xE9, g_base + kThinkerVehSkip)
+                     ? reinterpret_cast<FVehSkipT>(g_base + kThinkerVehSkip) : nullptr;
+    if (!g_thinkerVehSkip)
+        UimodLog("[uimod] thinker: the engine's veh_skip jump is not to Thinker's veh_skip -> a refused pillage shot "
+                 "leaves the firer its moves, and the duel repair is not installed\n");
 
     // the bump first: without it a filtered unit walking into a hidden stack would attack it blind
     static_assert(kOrderVehLen == sizeof kOrderVehPrologue, "order_veh's detour copies exactly the bytes it checks");
@@ -794,10 +803,12 @@ void InstallThinkerArtilleryGroups()
 {
     const bool chk2 = IsCallTo(g_base + kBombDefendCall, g_base + kThinkerStackFix) &&
                       BytesAtT(kWBombDefendArg) &&      // the call's one argument: mov [esp], eax (veh_at's answer)
+                      BytesAtT(kWBombDefendTest) &&     // its answer's sign test: test eax,eax ; js (stub returns -1)
                       BytesAtT(kWBombDefendOwner) &&    // the territory owner, [esp+0x2C]
                       BytesAtT(kWPillageWitness);       // the firer, [esp+0x60]
     const bool pill = IsCallTo(g_base + kSitePillageFight, reinterpret_cast<const BYTE*>(&WrapPillageFight));   // ours since the install above
-    const bool chk3 = pill && TransfersTo(At(kVA_EngineDestroy), 0xE9, g_base + kThinkerDestroy) &&
+    // a BLOCK spends the firer's moves with Thinker's veh_skip (5.6.1 has not yet): no duel repair without it
+    const bool chk3 = pill && g_thinkerVehSkip && TransfersTo(At(kVA_EngineDestroy), 0xE9, g_base + kThinkerDestroy) &&
                       BytesAtT(kWNerveSite) && BytesAtT(kWNerveJoin) &&
                       BytesAtT(kWNerveJoinNext);   // the join goes on: mov edx,[eax] ; mov eax,[ebp-0xBC]
     const bool chk4 = IsCallTo(g_base + kArtySpCall, g_base + kModBattleFight) &&

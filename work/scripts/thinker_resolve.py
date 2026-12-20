@@ -2252,6 +2252,16 @@ def _(c):
     return {"rva": d.addr, "bytes": c.span(d.addr, 1)}
 
 
+@recipe("w.bombDefendTest", "aivis.fix2")
+def _(c):
+    _defend_absent(c)
+    s = c.need("aivis.kBombDefendCall")
+    t = c.nxt(s, 1)
+    c.anchor("the call's sign test: `test eax, eax ; js` (a negative stack_fix passes the tile by)")
+    c.derived("aivis.kBombDefendCall")
+    return {"rva": t.addr, "bytes": c.span(t.addr, 1, 1)}
+
+
 @recipe("w.bombDefendOwner", "aivis.fix2")
 def _(c):
     _defend_absent(c)
@@ -3572,7 +3582,7 @@ def _internal(key: str) -> bool:
 
 
 #: the witnesses uimod checks with BytesAtT (folded into one list, like the C++)
-BYTES_AT_T = {"aivis.fix2": ["w.bombScanArgs", "w.bombDefendArg", "w.bombDefendOwner", "aivis.kPillageWitness"],
+BYTES_AT_T = {"aivis.fix2": ["w.bombScanArgs", "w.bombDefendArg", "w.bombDefendTest", "w.bombDefendOwner", "aivis.kPillageWitness"],
               "aivis.fix3": ["w.destroySkipArgs", "w.destroyZeroFlags", "w.nerveSite", "w.nerveJoin", "w.nerveJoinNext"],
               "aivis.fix4": ["w.askSite", "w.askJne", "w.askCancel", "w.bf2AtkIdStore", "w.bf2CombatTypeLoad",
                              "w.bf2DefUnitWord", "w.bf2MapWinOwnerStore", "w.bf2AtkFactionStore"],

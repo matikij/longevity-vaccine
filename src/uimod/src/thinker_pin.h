@@ -98,6 +98,7 @@ constexpr Witness kWBf2DefUnitWord = { 0xDA0C0, "66 89 85 B8 FE FF FF" };
 constexpr Witness kWBf2MapWinOwnerStore = { 0xD9F55, "89 8D E4 FE FF FF" };
 constexpr Witness kWBombDefendArg = { 0xD3E4F, "89 04 24" };
 constexpr Witness kWBombDefendOwner = { 0xD3D8E, "89 44 24 2C" };
+constexpr Witness kWBombDefendTest = { 0xD3E57, "85 C0 78" };
 constexpr Witness kWPillageWitness = { 0xD3FF3, "8B 44 24 60" };
 constexpr Witness kWNerveJoin = { 0xDC41F, "A1" };
 constexpr Witness kWNerveJoinNext = { 0xDC424, "8B 10 8B 85 44 FF FF FF" };

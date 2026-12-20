@@ -969,6 +969,17 @@ def test_thinker_pillage_keeps_the_hidden_tile_block_first(build, at, offset, wr
         assert g.counts() == {(1, "kDuelFought"): 1}
 
 
+def test_thinker_pillage_beyond_the_offset_tables_is_thinkers_own(build):
+    """artillery_max_rng > 2: offsets 25+ are past uimod's tables -- Thinker's own call, never a duel BLOCK."""
+    g, actor = _duel(build)
+    g.w32(g.tsyms["g_thinkerVehSkip"], F_VEH_SKIP)
+    g.calls.clear()
+    r = g.call("WrapPillageFight", actor, 30, 0, 0, 0, thinker=True)
+    (_, args, at) = _fought(g)[0]
+    assert r == 1 and args[1] == 30 and at["flags"] == 0x13 and at["in_duel"] == 0
+    assert not g.named("veh_skip") and g.counts() == {}
+
+
 @pytest.mark.parametrize("recorded,popp,asked,fought", [
     (1, 0, True, True),          # one move left of three: hasty -> DUELHASTY; "Order the assault." -> fight
     (1, 1, True, False),         # "Await preparations and lose the turn." -> no fight, firer skipped
@@ -1293,9 +1304,11 @@ def test_thinker_scan_passes_the_territory_owner(build):
     actor = g.veh(5, 5, 1, U_ARTY)
     partner = g.veh(7, 5, 5, U_ARTY)          # treaty partner's artillery in its own territory: skipped
     assert g.call("BombDefendT", partner, actor, 5, thinker=True) == 0xFFFFFFFF
+    assert g.counts() == {(1, "kBombIneligible"): 1}, "Thinker's own loop would have taken it: the skip changed it"
     enemy = g.veh(9, 5, 2, U_ARTY)            # at war, owner 2: Thinker's own answer
     assert g.call("BombDefendT", enemy, actor, 2, thinker=True) == enemy
     assert g.named("stack_fix") == [("stack_fix", partner), ("stack_fix", enemy)]
+    assert g.counts() == {(1, "kBombIneligible"): 1}, "a stack the scan sees is not counted"
 
 
 # ---- the per-turn counters count only an answer the filter CHANGED (owner 2026-11-27, option A) ------------------------
@@ -1330,6 +1343,9 @@ def test_scan_counts_with_either_original(build, thinker):
         g.w32(g.tsyms["g_atWar"], F_T_ATWAR)
         assert g.call("BombDefendT", hidden, actor, -1, thinker=True) == 0xFFFFFFFF
         assert g.counts() == {(1, "kBombAiHidden"): 1}, "Thinker's loop would have taken the shot: counted"
+        g.diplo_ret = 0                       # not at war: Thinker's own loop passes the tile by too
+        assert g.call("BombDefendT", hidden, actor, -1, thinker=True) == 0xFFFFFFFF
+        assert g.counts() == {(1, "kBombAiHidden"): 1}, "one changed answer of two"
         return
     assert g.call("BombardStackCheck", hidden, 15, -1, -1, -1, actor) == 0
     g.stack_ret = 0

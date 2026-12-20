@@ -111,7 +111,7 @@ def test_thinker_install_checks_hold_on_the_pin(tpin):
     body = _body(src, "void InstallThinkerArtilleryGroups()")
     consts = {m.group(1): int(m.group(2), 16) for m in re.finditer(r"\b(k\w+)\s*=\s*(0x[0-9A-Fa-f]+)", src)}
     checks = [(f"0x{o:X}", h) for o, h in PS.bytes_at_t(body)]   # BytesAtT(kW...): thinker_pin.h's witnesses
-    assert len(checks) >= 14                                  # 5.6.1: fix 3 no longer checks an entry veh_skip
+    assert len(checks) >= 15                                  # 5.6.1: fix 3 drops the entry veh_skip, fix 2 adds its sign test
     for off, hexs in checks:
         o = int(off, 16) if off.startswith("0x") else consts[off]
         want = bytes.fromhex(hexs)

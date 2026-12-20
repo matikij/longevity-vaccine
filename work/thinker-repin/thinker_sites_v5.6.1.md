@@ -19,6 +19,7 @@ Value changes are expected (everything moves); listed here are the changes a rev
 - witness bytes no longer present: 8B 44 24 60 89 04 24
 - witness bytes no longer present: 8B 7C 24 2C C7 44 24 10 FF FF FF FF C7 44 24 0C FF FF FF FF 89 7C 24 08 C7 44 24 04 0F 00 00 00 89 04 24
 - witness bytes no longer present: C7 00 00 00 00 00
+- witness bytes new: 85 C0 78
 - witness bytes new: 89 04 24
 - witness bytes new: 89 44 24 2C
 
@@ -109,6 +110,7 @@ Internal keys (`fn.`, `cell.`, `label.`, `data.`, `frame.`, `at.`, `w.`) are anc
 | `aivis.kBombDefendCall` | aivis.fix2 | `"0xD3E52"` | the last `call ; test eax, eax ; js` before action_destroy's one at_war call: stack_fix(veh_at(px, py)), whose negative answer passes the tile by | a `call ; test eax, eax ; js` before the loop's at_war call / the release source: action_destroy calls stack_fix, allow_defend_arty calls at_war once / a second route: the loop's not-at-war exit jumps to the same next-tile target as a negative stack_fix / its one argument is stored at [esp] from eax | +0xD3E52: E8 D9 7E FE FF  (call 0xbbd30) |
 | `aivis.kThinkerStackFix` | aivis.fix2 | `"0xBBD30"` | the callee of the scan's stack_fix call | a widely used helper (>= 10 callers) that reads Vehs (veh.cpp stack_fix) | +0xBBD30: 55  (push ebp) |
 | `w.bombDefendArg` | aivis.fix2 | `{"rva": "0xD3E4F", "bytes": "89 04 24"}` | the store of the call's one argument, right before it | the store, then the call / derived from aivis.kBombDefendCall (inherits its checks) | +0xD3E4F: 89 04 24 |
+| `w.bombDefendTest` | aivis.fix2 | `{"rva": "0xD3E57", "bytes": "85 C0 78"}` | the call's sign test: `test eax, eax ; js` (a negative stack_fix passes the tile by) | derived from aivis.kBombDefendCall (inherits its checks) | +0xD3E57: 85 C0 78 |
 | `w.bombDefendOwner` | aivis.fix2 | `{"rva": "0xD3D8E", "bytes": "89 44 24 2C"}` | the owner slot's one store (the slot the loop reads into esi) | the loop's `mov esi, [esp+slot]` (the owner it compares each unit's faction with) / the loop compares esi with a unit's faction (`owner < 0 \|\| Vehs[i].faction_id == owner`) / a store to [esp+0x2C] before the scan's stack_fix call / the nearest store before the scan is `mov [slot], eax` / no branch from outside the scan (store .. combat call) lands between the store and the call: the store reaches the scan on every path / a second route: its one writer stores a call's result (owner = whose_territory(..)) | +0xD3D8E: 89 44 24 2C |
 | `aivis.StubBombDefendT` | aivis.fix2 | `["esp+0x30", "esp+0x68", "esp+0xC"]` | the owner slot and action_destroy's veh_id seen from inside the stub (the call's return address, then one push each), then the call's own argument | the pillage witness loads the same slot / esp is constant across action_destroy's body (pushes / pops only in the epilogue, every other esp change re-balances a callee-clean call) and nothing writes [esp+0x60] / derived from w.bombDefendOwner (inherits its checks) | ['esp+0x30', 'esp+0x68', 'esp+0xC'] |
 | `aivis.kThinkerDestroy` | aivis.fix3 | `"0xD3550"` | = fn.action_destroy | derived from fn.action_destroy (inherits its checks) | +0xD3550: 55  (push ebp) |

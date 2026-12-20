@@ -1891,10 +1891,11 @@ bool DuelSafe(int veh, int tx, int ty)
     return count > 0;
 }
 
-// The redirect's combat call (engine 0x4CACFD; Thinker +0xA13C4 through WrapPillageFight). `next` is the original
-// battle_fight / mod_battle_fight, `restoreFlags` what VehAttackFlags must read afterwards (the engine's stale value;
-// Thinker's 0), `thinker` selects Thinker's BLOCK parity (its own flags-0 pass marks the firer HAS_MOVED, and
-// Thinker's veh_wake would otherwise hand a skipped human unit its moves back).
+// The redirect's combat call (engine 0x4CACFD; Thinker 5.6.1 kSitePillageFight through WrapPillageFight, which hands
+// offsets 25+ to Thinker before this). `next` is the original battle_fight / mod_battle_fight, `thinker` selects
+// Thinker's BLOCK parity (its own flags-0 pass marks the firer HAS_MOVED, and Thinker's veh_wake would otherwise hand a
+// skipped human unit its moves back), `blockSkip` Thinker 5.6.1's veh_skip: its action_destroy has not spent the
+// firer's moves when the duel is fought, so a BLOCK spends them.
 
 void DuelNotice(int f);   // below, with the duel's script file
 int DuelRun(int veh, int offset, int a3, int a4, int a5, FFight5 next, bool thinker, FVeh1 blockSkip = nullptr)
