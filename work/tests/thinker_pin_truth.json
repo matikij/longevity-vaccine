@@ -512,9 +512,9 @@
    }
   },
   "v5.6.1": {
-   "ref": "2036856fa0e37d76536766e317c95b67e906f007",
+   "ref": "e55c13f2af232adb7264b9affd4170dfc2d3a1c8",
    "md5": "a002cc7cdd35d3dd6faa76c87ba840de",
-   "commit": "2036856fa0e37d76536766e317c95b67e906f007",
+   "commit": "e55c13f2af232adb7264b9affd4170dfc2d3a1c8",
    "table": {
     "pin.stamp": "0x6B1077AC",
     "pin.size_of_image": "0x1DB000",
@@ -624,6 +624,10 @@
      {
       "rva": "0xD3E4F",
       "bytes": "89 04 24"
+     },
+     {
+      "rva": "0xD3E57",
+      "bytes": "85 C0 78"
      },
      {
       "rva": "0xD3FF3",
