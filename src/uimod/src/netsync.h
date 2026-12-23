@@ -25,7 +25,7 @@ void NetSyncLog(const char* line);
 // for; `game` = the original stack_check's answer.
 void NetSyncBombard(int actor, int stack, int skip, int game);
 
-// ---- for thinkeraivis.cpp (the pinned Thinker 5.6) ----
+// ---- for thinkeraivis.cpp (the pinned Thinker 5.6.1) ----
 // Thinker's reveal of an attacker to its defender (5.6 veh_combat.cpp:1711): the attacker's visibility byte
 // before the write and the byte written. The line is finished when mod_battle_fight_2 returns (the battle wrapper).
 void NetSyncCombatReveal(int atk, int defFaction, int before, int written);
